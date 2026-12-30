@@ -3,55 +3,427 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>hostcom - UPI Checkout</title>
+  <title>hostcom Pay • Secure UPI Checkout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: Arial, sans-serif; background: #f3f4f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-    .card { background: #fff; padding: 24px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); width: 340px; text-align: center; }
-    input, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-    input { border: 1px solid #d1d5db; }
-    button { background: #2563eb; color: white; border: none; cursor: pointer; font-weight: bold; }
-    button:hover { background: #1d4ed8; }
-    button:disabled { background: #93c5fd; cursor: not-allowed; }
-    #qrcode { margin: 18px auto; display: flex; justify-content: center; }
-    .amount-badge { font-size: 26px; font-weight: bold; color: #111827; margin: 8px 0; }
-    .warn { font-size: 13px; color: #dc2626; background: #fee2e2; padding: 8px; border-radius: 6px; margin-top: 10px; }
-    .success { color: #16a34a; font-size: 22px; font-weight: bold; }
-    .pay-btn { display: inline-block; margin-top: 12px; padding: 10px 16px; background: #10b981; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; }
-    .hidden { display: none; }
+    :root {
+      --primary: #4f46e5;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --bg-dark: #0f172a;
+      --card-bg: rgba(255, 255, 255, 0.97);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Animated Ambient Background */
+    .bg-glow { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(85px); opacity: 0.45;
+      animation: floatBlob 10s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 340px; height: 340px; background: #4f46e5; top: -80px; left: -60px; }
+    .blob-2 { width: 300px; height: 300px; background: #06b6d4; bottom: -80px; right: -60px; animation-delay: -5s; }
+    .blob-3 { width: 220px; height: 220px; background: #8b5cf6; top: 45%; left: 55%; opacity: 0.25; animation-duration: 14s; }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 25px) scale(1.12); }
+    }
+
+    /* Checkout Card */
+    .checkout-card {
+      position: relative; z-index: 1; width: 100%; max-width: 400px;
+      background: var(--card-bg); backdrop-filter: blur(20px);
+      border-radius: 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+      animation: cardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(24px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Animated Brand Header */
+    .card-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      padding: 20px 24px; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 20px; color: #fff;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.45);
+      animation: logoPulse 3s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .brand-name {
+      font-size: 20px; font-weight: 800; letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #ffffff, #67e8f9, #c4b5fd, #ffffff);
+      background-size: 250% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: shimmerText 3.5s linear infinite;
+    }
+    @keyframes shimmerText { to { background-position: 250% center; } }
+
+    .brand-sub { font-size: 11px; color: #94a3b8; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .live-dot {
+      width: 7px; height: 7px; background: #10b981; border-radius: 50%; display: inline-block;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pingDot 1.8s infinite;
+    }
+    @keyframes pingDot {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .secure-pill {
+      font-size: 11px; font-weight: 600; color: #34d399;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 5px 10px; border-radius: 99px; display: flex; align-items: center; gap: 4px;
+    }
+
+    .card-body { padding: 24px; }
+    .step-anim { animation: fadeSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Step 1 */
+    .label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; display: block; }
+    .amount-input-box { position: relative; display: flex; align-items: center; }
+    .currency-symbol { position: absolute; left: 16px; font-size: 24px; font-weight: 700; color: var(--text-main); }
+    input[type="number"] {
+      width: 100%; padding: 15px 16px 15px 40px;
+      font-size: 24px; font-weight: 700; font-family: inherit;
+      color: var(--text-main); background: #f8fafc;
+      border: 2px solid #e2e8f0; border-radius: 14px; outline: none;
+      transition: all 0.25s ease;
+    }
+    input[type="number"]:focus {
+      border-color: var(--primary); background: #fff;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+
+    .quick-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 20px; }
+    .chip {
+      padding: 9px 4px; border-radius: 10px; border: 1.5px solid #e2e8f0;
+      background: #fff; font-size: 13px; font-weight: 700; color: #334155;
+      cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); background: #eef2ff; transform: translateY(-2px); }
+
+    .btn-primary {
+      width: 100%; padding: 15px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+      color: #fff; font-size: 16px; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(79, 70, 229, 0.45); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.75; cursor: not-allowed; }
+
+    .spinner {
+      width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,0.35);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .upi-apps-row { display: flex; justify-content: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+    .upi-tag { font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 5px 10px; border-radius: 6px; }
+
+    /* Step 2: QR */
+    .pay-amount-box { text-align: center; margin-bottom: 14px; }
+    .pay-subtitle { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
+    .exact-price { font-size: 34px; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 2px; display: block; }
+
+    .qr-wrapper {
+      position: relative; width: 224px; height: 224px; margin: 12px auto 16px;
+      padding: 12px; background: #fff; border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.09); border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .corner { position: absolute; width: 20px; height: 20px; border: 3px solid var(--primary); pointer-events: none; }
+    .c-tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; border-radius: 14px 0 0 0; }
+    .c-tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; border-radius: 0 14px 0 0; }
+    .c-bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; border-radius: 0 0 0 14px; }
+    .c-br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; border-radius: 0 0 14px 0; }
+
+    .scan-laser {
+      position: absolute; left: 12px; right: 12px; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(79, 70, 229, 0.75), transparent);
+      box-shadow: 0 0 8px rgba(79, 70, 229, 0.4); pointer-events: none;
+      animation: scanMove 2.6s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0%, 100% { top: 14px; opacity: 0.35; }
+      50% { top: 208px; opacity: 0.85; }
+    }
+
+    .upi-id-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #f8fafc; border: 1px dashed #cbd5e1;
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; color: #334155; margin-bottom: 14px;
+    }
+    .copy-mini {
+      background: #eef2ff; color: var(--primary); border: none;
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .copy-mini:hover { background: #e0e7ff; }
+
+    .btn-upi-app {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px; border-radius: 12px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff; text-decoration: none; font-weight: 700; font-size: 15px;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: transform 0.2s;
+    }
+    .btn-upi-app:hover { transform: translateY(-1px); }
+
+    .status-box {
+      margin-top: 14px; background: #f0fdf4; border: 1px solid #bbf7d0;
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .status-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; color: #166534; margin-bottom: 6px;
+    }
+    .progress-track { height: 5px; background: #dcfce7; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #059669); transition: width 1s linear; }
+    .exact-note { font-size: 11.5px; color: #15803d; margin-top: 6px; text-align: center; }
+
+    /* Step 3: Success */
+    .success-wrap { text-align: center; padding: 8px 0; }
+    .checkmark-svg { width: 78px; height: 78px; margin: 0 auto 14px; display: block; }
+    .check-circle {
+      stroke-dasharray: 166; stroke-dashoffset: 166; stroke-width: 3; stroke: #10b981;
+      fill: rgba(16, 185, 129, 0.1);
+      animation: strokeAnim 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    .check-tick {
+      stroke-dasharray: 48; stroke-dashoffset: 48; stroke: #10b981; stroke-width: 3.5;
+      stroke-linecap: round; stroke-linejoin: round; fill: none;
+      animation: strokeAnim 0.35s cubic-bezier(0.65, 0, 0.45, 1) 0.45s forwards;
+    }
+    @keyframes strokeAnim { 100% { stroke-dashoffset: 0; } }
+
+    .success-title { font-size: 22px; font-weight: 800; color: #065f46; }
+    .success-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .receipt-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 14px; margin: 18px 0; text-align: left; font-size: 13px;
+    }
+    .receipt-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
+    .receipt-row:last-child { border-bottom: none; }
+    .r-label { color: var(--text-muted); }
+    .r-val { font-weight: 700; color: var(--text-main); }
+
+    .card-footer {
+      text-align: center; padding: 12px 24px 18px; font-size: 11px;
+      color: #94a3b8; border-top: 1px solid #f1f5f9;
+    }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 99px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div id="step-create">
-      <h2>hostcom Pay</h2>
-      <input type="number" id="baseAmount" placeholder="Enter Amount (e.g. 10)" value="10" min="1" />
-      <button id="genBtn" onclick="createOrder()">Generate QR Code</button>
-    </div>
+  <div class="bg-glow">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+  <canvas id="confetti-canvas"></canvas>
 
-    <div id="step-pay" class="hidden">
-      <div>Scan & Pay Exact Amount</div>
-      <div class="amount-badge">₹<span id="exactAmount"></span></div>
-      <div id="qrcode"></div>
-      <a id="upiBtn" href="#" class="pay-btn">Open UPI App</a>
-      <div class="warn">
-        Important: Exact <b>₹<span id="exactAmount2"></span></b> hi pay karein!<br>
-        Checking payment... (<span id="timer">15:00</span>)
+  <div class="checkout-card">
+    <div class="card-header">
+      <div class="brand-wrap">
+        <div class="brand-logo">H</div>
+        <div>
+          <div class="brand-name">hostcom Pay</div>
+          <div class="brand-sub"><span class="live-dot"></span> Instant UPI Gateway</div>
+        </div>
+      </div>
+      <div class="secure-pill">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        SSL Secure
       </div>
     </div>
 
-    <div id="step-success" class="hidden">
-      <div class="success">Payment Successful!</div>
-      <p>Order ID: <b id="paidOrderId"></b></p>
-      <button onclick="location.reload()">New Payment</button>
+    <div class="card-body">
+      <!-- STEP 1 -->
+      <div id="step-create" class="step-anim">
+        <label class="label">Enter Amount</label>
+        <div class="amount-input-box">
+          <span class="currency-symbol">₹</span>
+          <input type="number" id="baseAmount" placeholder="10" value="10" min="1" />
+        </div>
+
+        <div class="quick-chips">
+          <div class="chip" onclick="setAmt(10)">₹10</div>
+          <div class="chip" onclick="setAmt(50)">₹50</div>
+          <div class="chip" onclick="setAmt(100)">₹100</div>
+          <div class="chip" onclick="setAmt(499)">₹499</div>
+        </div>
+
+        <button id="genBtn" class="btn-primary" onclick="createOrder()">
+          <span>Proceed to Pay</span>
+        </button>
+
+        <div class="upi-apps-row">
+          <span class="upi-tag">PhonePe</span>
+          <span class="upi-tag">Google Pay</span>
+          <span class="upi-tag">Paytm</span>
+          <span class="upi-tag">BHIM UPI</span>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="step-pay" class="step-anim hidden">
+        <div class="pay-amount-box">
+          <div class="pay-subtitle">Scan & Pay via Any UPI App</div>
+          <span class="exact-price">₹<span id="exactAmount"></span></span>
+        </div>
+
+        <div class="qr-wrapper">
+          <div class="corner c-tl"></div>
+          <div class="corner c-tr"></div>
+          <div class="corner c-bl"></div>
+          <div class="corner c-br"></div>
+          <div class="scan-laser"></div>
+          <div id="qrcode"></div>
+        </div>
+
+        <div class="upi-id-bar">
+          <span>UPI: <b>guri1224@axl</b></span>
+          <button class="copy-mini" onclick="copyText('guri1224@axl', 'UPI ID Copied!')">Copy UPI</button>
+        </div>
+
+        <a id="upiBtn" href="#" class="btn-upi-app">Pay via UPI App</a>
+
+        <div class="status-box">
+          <div class="status-top">
+            <span><span class="live-dot"></span> Waiting for payment...</span>
+            <span id="timer">15:00</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="exact-note">
+            Pay ₹<span id="exactAmount2"></span> — Payment automatic confirm ho jayega!
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div id="step-success" class="step-anim hidden">
+        <div class="success-wrap">
+          <svg class="checkmark-svg" viewBox="0 0 52 52">
+            <circle class="check-circle" cx="26" cy="26" r="24"/>
+            <path class="check-tick" d="M14 27l7 7 16-16"/>
+          </svg>
+          <div class="success-title">Payment Successful!</div>
+          <div class="success-sub" id="redirectMsg">Thank you for your payment to hostcom</div>
+
+          <div class="receipt-box">
+            <div class="receipt-row">
+              <span class="r-label">Order ID</span>
+              <span class="r-val" id="paidOrderId">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Amount Paid</span>
+              <span class="r-val">₹<span id="paidAmount">-</span></span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Status</span>
+              <span class="r-val" style="color:#10b981;">CONFIRMED</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Merchant</span>
+              <span class="r-val">hostcom</span>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="location.href = location.pathname">Make Another Payment</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      Powered by <b>hostcom</b> • Instant Zero-Fee UPI Checkout
     </div>
   </div>
 
+  <div id="toast" class="toast">Copied!</div>
+
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxW6Y-fJp-4PYfVZbko-kVzR6FCftsHa73iQQ4TiZ3k-ic6E3DHkUyfq0F2yv7EDORzCA/exec";
+    const TOTAL_SECONDS = 15 * 60;
 
     let pollInterval = null;
     let timerInterval = null;
+    let currentExactAmount = "";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramAmt = urlParams.get("amount");
+    const paramRedirect = urlParams.get("redirect");
+    const paramAuto = urlParams.get("auto");
+
+    if (paramAmt && Number(paramAmt) > 0) {
+      document.getElementById("baseAmount").value = paramAmt;
+      if (paramAuto === "1") {
+        window.addEventListener("DOMContentLoaded", () => createOrder());
+      }
+    }
+
+    function setAmt(val) {
+      document.getElementById("baseAmount").value = val;
+    }
+
+    function copyText(text, msg) {
+      navigator.clipboard.writeText(text);
+      const toast = document.getElementById("toast");
+      toast.innerText = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
 
     async function createOrder() {
       const btn = document.getElementById("genBtn");
@@ -59,13 +431,15 @@
       if (!amount || amount <= 0) return alert("Valid amount daalein");
 
       btn.disabled = true;
-      btn.innerText = "Generating QR...";
+      btn.innerHTML = `<div class="spinner"></div><span>Generating Secure QR...</span>`;
 
       try {
         const res = await fetch(`${API_URL}?action=create&amount=${amount}`);
         if (!res.ok) throw new Error("Server error: " + res.status);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
+
+        currentExactAmount = data.amount;
 
         document.getElementById("step-create").classList.add("hidden");
         document.getElementById("step-pay").classList.remove("hidden");
@@ -80,16 +454,18 @@
         }
         new QRCode(document.getElementById("qrcode"), {
           text: data.upiLink,
-          width: 200,
-          height: 200
+          width: 196,
+          height: 196,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff"
         });
 
-        startTimer(15 * 60);
+        startTimer(TOTAL_SECONDS);
         startPolling(data.orderId);
       } catch (err) {
         alert("Error: " + err.message);
         btn.disabled = false;
-        btn.innerText = "Generate QR Code";
+        btn.innerHTML = `<span>Proceed to Pay</span>`;
       }
     }
 
@@ -102,9 +478,7 @@
           if (data.status === "PAID") {
             clearInterval(pollInterval);
             clearInterval(timerInterval);
-            document.getElementById("step-pay").classList.add("hidden");
-            document.getElementById("step-success").classList.remove("hidden");
-            document.getElementById("paidOrderId").innerText = orderId;
+            showSuccess(orderId);
           } else if (data.status === "EXPIRED") {
             clearInterval(pollInterval);
             clearInterval(timerInterval);
@@ -122,8 +496,68 @@
         const m = String(Math.floor(remaining / 60)).padStart(2, "0");
         const s = String(remaining % 60).padStart(2, "0");
         document.getElementById("timer").innerText = `${m}:${s}`;
+        document.getElementById("progressFill").style.width = `${(remaining / TOTAL_SECONDS) * 100}%`;
         if (remaining <= 0) clearInterval(timerInterval);
       }, 1000);
+    }
+
+    function showSuccess(orderId) {
+      document.getElementById("step-pay").classList.add("hidden");
+      document.getElementById("step-success").classList.remove("hidden");
+      document.getElementById("paidOrderId").innerText = orderId;
+      document.getElementById("paidAmount").innerText = currentExactAmount;
+      launchConfetti();
+
+      if (paramRedirect) {
+        let sec = 3;
+        const msgEl = document.getElementById("redirectMsg");
+        msgEl.innerText = `Redirecting back in ${sec}s...`;
+        const rInt = setInterval(() => {
+          sec--;
+          msgEl.innerText = `Redirecting back in ${sec}s...`;
+          if (sec <= 0) {
+            clearInterval(rInt);
+            const sep = paramRedirect.includes("?") ? "&" : "?";
+            window.location.href = `${paramRedirect}${sep}orderId=${orderId}&amount=${currentExactAmount}&status=PAID`;
+          }
+        }, 1000);
+      }
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#4f46e5", "#06b6d4", "#10b981", "#f59e0b", "#ec4899"];
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.5,
+        w: Math.random() * 8 + 4,
+        h: Math.random() * 5 + 4,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3 + 2.5,
+        vx: Math.random() * 2 - 1,
+        r: Math.random() * 360
+      }));
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.r += 4;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r * Math.PI / 180);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (++frame < 160) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
     }
   </script>
 </body>

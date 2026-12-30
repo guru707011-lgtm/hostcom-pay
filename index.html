@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hostcom - UPI Checkout</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f4f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 24px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); width: 340px; text-align: center; }
+    input, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+    input { border: 1px solid #d1d5db; }
+    button { background: #2563eb; color: white; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    #qrcode { margin: 18px auto; display: flex; justify-content: center; }
+    .amount-badge { font-size: 26px; font-weight: bold; color: #111827; margin: 8px 0; }
+    .warn { font-size: 13px; color: #dc2626; background: #fee2e2; padding: 8px; border-radius: 6px; margin-top: 10px; }
+    .success { color: #16a34a; font-size: 22px; font-weight: bold; }
+    .pay-btn { display: inline-block; margin-top: 12px; padding: 10px 16px; background: #10b981; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="step-create">
+      <h2>hostcom Pay</h2>
+      <input type="number" id="baseAmount" placeholder="Enter Amount (e.g. 10)" value="10" min="1" />
+      <button id="genBtn" onclick="createOrder()">Generate QR Code</button>
+    </div>
+
+    <div id="step-pay" class="hidden">
+      <div>Scan & Pay Exact Amount</div>
+      <div class="amount-badge">₹<span id="exactAmount"></span></div>
+      <div id="qrcode"></div>
+      <a id="upiBtn" href="#" class="pay-btn">Open UPI App</a>
+      <div class="warn">
+        Important: Exact <b>₹<span id="exactAmount2"></span></b> hi pay karein!<br>
+        Checking payment... (<span id="timer">15:00</span>)
+      </div>
+    </div>
+
+    <div id="step-success" class="hidden">
+      <div class="success">Payment Successful!</div>
+      <p>Order ID: <b id="paidOrderId"></b></p>
+      <button onclick="location.reload()">New Payment</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxW6Y-fJp-4PYfVZbko-kVzR6FCftsHa73iQQ4TiZ3k-ic6E3DHkUyfq0F2yv7EDORzCA/exec";
+
+    let pollInterval = null;
+    let timerInterval = null;
+
+    async function createOrder() {
+      const btn = document.getElementById("genBtn");
+      const amount = document.getElementById("baseAmount").value;
+      if (!amount || amount <= 0) return alert("Valid amount daalein");
+
+      btn.disabled = true;
+      btn.innerText = "Generating QR...";
+
+      try {
+        const res = await fetch(`${API_URL}?action=create&amount=${amount}`);
+        if (!res.ok) throw new Error("Server error: " + res.status);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        document.getElementById("step-create").classList.add("hidden");
+        document.getElementById("step-pay").classList.remove("hidden");
+
+        document.getElementById("exactAmount").innerText = data.amount;
+        document.getElementById("exactAmount2").innerText = data.amount;
+        document.getElementById("upiBtn").href = data.upiLink;
+
+        document.getElementById("qrcode").innerHTML = "";
+        if (typeof QRCode === "undefined") {
+          throw new Error("QR Library load nahi hui (Internet check karein)");
+        }
+        new QRCode(document.getElementById("qrcode"), {
+          text: data.upiLink,
+          width: 200,
+          height: 200
+        });
+
+        startTimer(15 * 60);
+        startPolling(data.orderId);
+      } catch (err) {
+        alert("Error: " + err.message);
+        btn.disabled = false;
+        btn.innerText = "Generate QR Code";
+      }
+    }
+
+    function startPolling(orderId) {
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${API_URL}?action=status&orderId=${orderId}`);
+          const data = await res.json();
+
+          if (data.status === "PAID") {
+            clearInterval(pollInterval);
+            clearInterval(timerInterval);
+            document.getElementById("step-pay").classList.add("hidden");
+            document.getElementById("step-success").classList.remove("hidden");
+            document.getElementById("paidOrderId").innerText = orderId;
+          } else if (data.status === "EXPIRED") {
+            clearInterval(pollInterval);
+            clearInterval(timerInterval);
+            alert("Order Expired! Dobara try karein.");
+            location.reload();
+          }
+        } catch (e) {}
+      }, 4000);
+    }
+
+    function startTimer(seconds) {
+      let remaining = seconds;
+      timerInterval = setInterval(() => {
+        remaining--;
+        const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+        const s = String(remaining % 60).padStart(2, "0");
+        document.getElementById("timer").innerText = `${m}:${s}`;
+        if (remaining <= 0) clearInterval(timerInterval);
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

@@ -32,7 +32,6 @@
       position: relative;
     }
 
-    /* Animated Ambient Background */
     .bg-glow { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
     .blob {
       position: absolute; border-radius: 50%; filter: blur(85px); opacity: 0.45;
@@ -47,7 +46,6 @@
       100% { transform: translate(35px, 25px) scale(1.12); }
     }
 
-    /* Checkout Card */
     .checkout-card {
       position: relative; z-index: 1; width: 100%; max-width: 400px;
       background: var(--card-bg); backdrop-filter: blur(20px);
@@ -61,7 +59,6 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Animated Brand Header */
     .card-header {
       background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
       padding: 20px 24px; color: #fff;
@@ -114,7 +111,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Step 1 */
     .label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; display: block; }
     .amount-input-box { position: relative; display: flex; align-items: center; }
     .currency-symbol { position: absolute; left: 16px; font-size: 24px; font-weight: 700; color: var(--text-main); }
@@ -159,7 +155,6 @@
     .upi-apps-row { display: flex; justify-content: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
     .upi-tag { font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 5px 10px; border-radius: 6px; }
 
-    /* Step 2: QR */
     .pay-amount-box { text-align: center; margin-bottom: 14px; }
     .pay-subtitle { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
     .exact-price { font-size: 34px; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 2px; display: block; }
@@ -219,7 +214,6 @@
     .progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #059669); transition: width 1s linear; }
     .exact-note { font-size: 11.5px; color: #15803d; margin-top: 6px; text-align: center; }
 
-    /* Step 3: Success */
     .success-wrap { text-align: center; padding: 8px 0; }
     .checkmark-svg { width: 78px; height: 78px; margin: 0 auto 14px; display: block; }
     .check-circle {
@@ -394,7 +388,7 @@
   <div id="toast" class="toast">Copied!</div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxW6Y-fJp-4PYfVZbko-kVzR6FCftsHa73iQQ4TiZ3k-ic6E3DHkUyfq0F2yv7EDORzCA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyBEcvHPf8AB3E3KPPQdR-i3lAaCUd-s3Ld8IEPmBErhSafsk1NthfBrL1EI9FN62w/exec";
     const TOTAL_SECONDS = 15 * 60;
 
     let pollInterval = null;
